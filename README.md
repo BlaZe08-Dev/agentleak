@@ -176,7 +176,7 @@ On Windows, agentleak also checks the agents' folders in your WSL distributions,
 ## Safety
 
 - `scan`, `sources`, `rules` and the dashboard's report are read-only.
-- Logs in UTF-8 and in UTF-16 with a byte order mark (what `>` writes in Windows PowerShell 5.1) are read, and `fix` keeps the encoding. It leaves a log with invalid UTF-16 alone and says so.
+- Logs in UTF-8 and in UTF-16 (what `>` writes in Windows PowerShell 5.1) are read, with or without a byte order mark. `fix` keeps the encoding and doesn't add a mark. It leaves a log with invalid UTF-16 alone and says so.
 - `fix` writes each file through a temporary file and an atomic rename, so an interrupted run never leaves a half-written log. Unchanged files are not touched. If an agent writes to a log while it is being redacted, `fix` leaves that log alone and says so.
 - Files written in the last 2 minutes are skipped, because a running agent may still be appending. Close the agent and run again, or pass `--force`.
 - Redacted values become `[REDACTED:github-token]` and similar. JSON transcripts stay valid, so agents can still open old sessions.
@@ -194,7 +194,7 @@ On Windows, agentleak also checks the agents' folders in your WSL distributions,
 - Claude Code's `file-history` and Grok CLI's `rewind_points.jsonl` are scanned but not redacted: `/rewind` restores your files from them, so a redacted copy would overwrite the real file.
 - Grok CLI's search database (`sessions/session_search.sqlite`) is not scanned.
 - Chat databases (Cursor, Codex, opencode, Goose) are scanned but not redacted: changing them while the agent runs could damage your chats. `fix` lists them; delete those chats in the agent. Plain-text transcripts are redacted like any other log.
-- UTF-16 files without a byte order mark are taken for binary files and skipped.
+- A UTF-16 file without a byte order mark is read only if its first 8 KB are clearly text. It is taken for a binary file and skipped if fewer than a tenth of the characters there are ASCII, or if one has a code that ends in `00`, such as `─` (U+2500) or `一` (U+4E00).
 - Codex's diagnostic database (`logs_*.sqlite`) is not scanned.
 - Don't publish a `--json` report. The fingerprint, length and first characters are enough to guess a short password; long random keys are safe.
 - Redacting from one finding rewrites the whole file, so other secrets in the same file are redacted too.
